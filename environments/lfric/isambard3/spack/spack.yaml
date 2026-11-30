@@ -1,0 +1,19 @@
+# -----------------------------------------------------------------------------
+#  (C) Crown copyright Met Office. All rights reserved.
+#  The file LICENCE, distributed with this code, contains details of the terms
+#  under which the code may be used.
+# -----------------------------------------------------------------------------
+# LFRic Apps on Isambard 3, everything but the compiler built by Spack (MPI is
+# mpich). Portable, but its MPI has no Slingshot (cxi) support and no Slurm PMI,
+# so it runs on one node; use ../cray for real runs.
+spack:
+  include:
+  - ../../common.yaml
+  - ../gcc.yaml
+  packages:
+    all:
+      providers:
+        mpi: [mpich]
+  specs:
+  - lfric-env +workflow +rose_stem
+  view: true

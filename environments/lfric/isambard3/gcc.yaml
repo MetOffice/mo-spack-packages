@@ -1,0 +1,33 @@
+# -----------------------------------------------------------------------------
+#  (C) Crown copyright Met Office. All rights reserved.
+#  The file LICENCE, distributed with this code, contains details of the terms
+#  under which the code may be used.
+# -----------------------------------------------------------------------------
+# Isambard 3 (Cray EX, Grace aarch64): the system GCC 14, a complete C, C++ and
+# Fortran toolchain at /usr/bin/*-14 on the login and compute nodes, pinned so
+# the solve never picks another compiler. Included by both variants.
+packages:
+  gcc:
+    externals:
+    - spec: gcc@14.3.0 languages:='c,c++,fortran'
+      prefix: /usr
+      extra_attributes:
+        compilers:
+          c: /usr/bin/gcc-14
+          cxx: /usr/bin/g++-14
+          fortran: /usr/bin/gfortran-14
+    buildable: false
+  c:
+    require: [gcc@14.3.0]
+  cxx:
+    require: [gcc@14.3.0]
+  fortran:
+    require: [gcc@14.3.0]
+  # The HDF5 and netCDF versions of the Cray libraries the cray variant uses,
+  # so both variants solve the same downstream graph.
+  hdf5:
+    require: ['@1.14.3']
+  netcdf-c:
+    require: ['@4.9.2 ~dap']
+  netcdf-fortran:
+    require: ['@4.6.1']

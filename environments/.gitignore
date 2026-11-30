@@ -1,0 +1,3 @@
+# Spack writes these into an environment directory used in place.
+spack.lock
+.spack-env/

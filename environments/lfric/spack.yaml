@@ -1,0 +1,13 @@
+# -----------------------------------------------------------------------------
+#  (C) Crown copyright Met Office. All rights reserved.
+#  The file LICENCE, distributed with this code, contains details of the terms
+#  under which the code may be used.
+# -----------------------------------------------------------------------------
+# The LFRic Apps environment, built entirely by Spack with its default compiler
+# and MPI (mpich). For a particular machine, see the directories beside this one.
+spack:
+  include:
+  - common.yaml
+  specs:
+  - lfric-env +workflow
+  view: true

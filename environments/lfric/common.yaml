@@ -1,0 +1,20 @@
+# -----------------------------------------------------------------------------
+#  (C) Crown copyright Met Office. All rights reserved.
+#  The file LICENCE, distributed with this code, contains details of the terms
+#  under which the code may be used.
+# -----------------------------------------------------------------------------
+# Configuration shared by every LFRic environment here, included by each
+# spack.yaml. Relative paths resolve against this file's directory.
+concretizer:
+  unify: when_possible
+# This repository's packages, ahead of Spack's builtin ones (whichever builtin
+# repository Spack is configured with).
+repos:
+  metoffice: ../../spack_repo/metoffice
+packages:
+  python:
+    variants: +shared
+  # Carried over from the Isambard 3 environment this one replaces, which built
+  # with it; the reason was not recorded.
+  py-setuptools:
+    require: ['@:79']
