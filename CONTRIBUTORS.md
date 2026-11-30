@@ -8,3 +8,4 @@
 | andrewcoughtrie | Andrew Coughtrie | Met Office            | 2026-05-28 |
 | EdHone          | Ed Hone          | Met Office            | 2026-06-12 |
 | james-bruten-mo | James Bruten     | Met Office            | 2026-06-12 |
+| ickc            | Kolen Cheung     | University of Exeter  | 2026-11-30 |
