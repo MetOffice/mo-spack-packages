@@ -20,6 +20,7 @@ from spack.package import (
     install_tree,
     join_path,
     mkdirp,
+    patch,
     run_after,
     touch,
     tty,
@@ -54,6 +55,30 @@ class Xios(Package):
     version(
         "2.2701", commit="2eb572f0986eca19031eb6c294d116646010687c"
     )  # equivalent sha to legacy svn revision 2701
+
+    # Fixes for 2.2701 with recent compilers and for aarch64 (found with gcc 14 on
+    # Grace).
+
+    # earcut.hpp still comments out <tuple> and <cstddef> while using
+    # std::tuple_element/std::get and std::size_t, which newer GCC/libstdc++ no
+    # longer expose transitively; uncomment them so the remap translation unit
+    # compiles.
+    patch("gcc_remap_standard_headers.patch", when="@2.2701")
+
+    # CMesh::createHashes converts a coordinate to size_t with a plain double ->
+    # size_t conversion, which is undefined for negative values. x86-64 wraps and
+    # keeps nodes distinct; aarch64 (fcvtzu) saturates every negative value to 0, so
+    # all nodes with a negative longitude (or planar x/y) share one hash and writing
+    # edge- or node-located fields segfaults in CMesh::createMeshEpsilon. Converting
+    # through a signed integer reproduces the x86 behaviour.
+    patch("mesh_hash_signed_conversion.patch", when="@2.2701")
+
+    # Six MPI_Bcast calls in CMesh send one MPI_UNSIGNED_LONG (8 bytes) from and
+    # into an int (4 bytes), overwriting the 4 bytes after it on the stack. Fixed
+    # upstream on the XIOS2 branch (MR !51, commit 8b6a14f); these are only those
+    # hunks (the MR's longitude folding into [0, 360) is not taken, as the signed
+    # conversion above already covers negative longitudes).
+    patch("mesh_bcast_unsigned_long.patch", when="@2.2701")
 
     variant("oasis", default=False, description="enable OASIS support")
     variant(
