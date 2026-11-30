@@ -68,11 +68,15 @@ class Oasis(MakefilePackage):
 
         if self.spec.satisfies("%cce"):
             # Cray compiler flags
-            fflags += f" -e m -s real64 -O2 {cppflags}"
+            fflags += f" -e m -s real64 -O2"
             ldflags += " -h byteswapio"
+            fc = "ftn"
+            cc = "cc"
         elif self.spec.satisfies("%gcc"):
             # GCC compiler flags
             fflags += " -fallow-argument-mismatch -ffree-line-length-none"
+            fc = spec["mpi"].mpifc
+            cc = spec["mpi"].mpicc
 
         cflags += " $(PSMILE_INCDIR)"
         fflags += " $(INCPSMILE)"
@@ -93,12 +97,12 @@ class Oasis(MakefilePackage):
             "AR": "ar",
             "ARFLAGS": "-ruv",
             # Compilers are set above
-            "F90": spec["mpi"].mpifc,
-            "F": spec["mpi"].mpifc,
-            "f90": spec["mpi"].mpifc,
-            "f": spec["mpi"].mpifc,
-            "CC": spec["mpi"].mpicc,
-            "LD": spec["mpi"].mpifc,
+            "F90": fc,
+            "F": fc,
+            "f90": fc,
+            "f": fc,
+            "CC": cc,
+            "LD": fc,
             # Flags and switches
             "CPPDEF": cppflags,
             "CCPPDEF": cppflags,
@@ -116,7 +120,7 @@ class Oasis(MakefilePackage):
 
         # Some flags don't seem to be passed through to build for GCM
         # Fix by adding flags to compiler wrapper
-        if spec.satisfies("@3-mct4.0-GCM"):
+        if (spec.satisfies("@3-mct4.0-GCM") and spec.satisfies("%gcc")):
             params["F90"] += f" {fflags}"
             params["F"] += f" {fflags}"
             params["f90"] += f" {fflags}"
