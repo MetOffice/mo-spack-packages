@@ -14,7 +14,3 @@ repos:
 packages:
   python:
     variants: +shared
-  # Carried over from the Isambard 3 environment this one replaces, which built
-  # with it; the reason was not recorded.
-  py-setuptools:
-    require: ['@:79']
