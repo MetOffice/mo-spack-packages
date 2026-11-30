@@ -17,6 +17,10 @@ class PyRosePicker(PythonPackage):
 
     version("develop", branch="main")
     version(
+        "2026.07.1",
+        sha256="7f0232ed94f5b9e343814462761484d171f8652f0f478b494dcb218d8ec53ef4",
+    )
+    version(
         "2026.03.2",
         sha256="9d35cde4edee0069635b8170dd9e017f86f6a8f85b34917fbab545616edd1ce2",
     )
