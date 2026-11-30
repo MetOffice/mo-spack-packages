@@ -1,0 +1,72 @@
+# -----------------------------------------------------------------------------
+#  (C) Crown copyright Met Office. All rights reserved.
+#  The file LICENCE, distributed with this code, contains details of the terms
+#  under which the code may be used.
+# -----------------------------------------------------------------------------
+# LFRic Apps on Isambard 3 against the system Cray MPICH and Cray parallel
+# HDF5 and netCDF (externals), for MPI over Slingshot and across nodes.
+#
+# Cray ships these built with GCC 12.3 only, but their Fortran modules are the
+# format GCC 14 reads. Spack drops an external's dependencies, so the libraries
+# they need (libfabric, PMI, PALS) are put on the link and run paths here.
+spack:
+  include:
+  - ../../common.yaml
+  - ../gcc.yaml
+  packages:
+    all:
+      providers:
+        mpi: [cray-mpich]
+    cray-mpich:
+      buildable: false
+      externals:
+      - spec: cray-mpich@9.1.0
+        prefix: /opt/cray/pe/mpich/9.1.0/ofi/gnu/12.3
+        extra_attributes:
+          environment:
+            prepend_path:
+              LIBRARY_PATH: /opt/cray/libfabric/2.3.1/lib64:/opt/cray/pe/lib64:/opt/cray/pals/1.8/lib
+              LD_LIBRARY_PATH: /opt/cray/libfabric/2.3.1/lib64:/opt/cray/pe/lib64:/opt/cray/pals/1.8/lib
+    libfabric:
+      buildable: false
+      externals:
+      - spec: libfabric@2.3.1 fabrics=cxi
+        prefix: /opt/cray/libfabric/2.3.1
+    cray-pmi:
+      buildable: false
+      externals:
+      - spec: cray-pmi@6.1.15
+        prefix: /opt/cray/pe/pmi/6.1.15
+    hdf5:
+      buildable: false
+      externals:
+      - spec: hdf5@1.14.3 +mpi+fortran+hl~cxx
+        prefix: /opt/cray/pe/hdf5-parallel/1.14.3.9/gnu/12.3
+        extra_attributes:
+          environment:
+            prepend_path:
+              LIBRARY_PATH: /opt/cray/pe/hdf5-parallel/1.14.3.9/gnu/12.3/lib
+              LD_LIBRARY_PATH: /opt/cray/pe/hdf5-parallel/1.14.3.9/gnu/12.3/lib
+    netcdf-c:
+      buildable: false
+      externals:
+      - spec: netcdf-c@4.9.2 +mpi~dap
+        prefix: /opt/cray/pe/netcdf-hdf5parallel/4.9.2.3/gnu/12.3
+        extra_attributes:
+          environment:
+            prepend_path:
+              LIBRARY_PATH: /opt/cray/pe/netcdf-hdf5parallel/4.9.2.3/gnu/12.3/lib
+              LD_LIBRARY_PATH: /opt/cray/pe/netcdf-hdf5parallel/4.9.2.3/gnu/12.3/lib
+    netcdf-fortran:
+      buildable: false
+      externals:
+      - spec: netcdf-fortran@4.6.1
+        prefix: /opt/cray/pe/netcdf-hdf5parallel/4.9.2.3/gnu/12.3
+        extra_attributes:
+          environment:
+            prepend_path:
+              LIBRARY_PATH: /opt/cray/pe/netcdf-hdf5parallel/4.9.2.3/gnu/12.3/lib
+              LD_LIBRARY_PATH: /opt/cray/pe/netcdf-hdf5parallel/4.9.2.3/gnu/12.3/lib
+  specs:
+  - lfric-env +workflow +rose_stem
+  view: true
