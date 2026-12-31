@@ -1,0 +1,26 @@
+diff --git a/src/transformation/transformation_path.hpp b/src/transformation/transformation_path.hpp
+index b729a6b3..f32709b8 100755
+--- a/src/transformation/transformation_path.hpp
++++ b/src/transformation/transformation_path.hpp
+@@ -23,7 +23,13 @@ namespace xios
+       void addPath(TPath& path) {path_=path;}
+       void mergePaths(const CTransformationPaths& transformationPath) ;
+       void mergePaths(void) ;
+-      bool hasTransform(void) { return !std::get<2>(remainPath_).empty();}
++      //bool hasTransform(void) { return !std::get<2>(remainPath_).empty();}
++      bool hasTransform(void) {
++         auto& transforms = std::get<2>(remainPath_);
++         if(transforms.empty()) return false;
++         auto& firstTransform = transforms.front();
++         return !firstTransform.second.empty();
++      }
+       bool hasPath(void) { return !std::get<1>(path_).empty() ;}
+       CTransformationPaths getDonePath(void) ;
+ 
+@@ -37,4 +43,4 @@ namespace xios
+ 
+ }
+ 
+-#endif // __XIOS_TRANSFORMATION_PATH_HPP__
+\ No newline at end of file
++#endif // __XIOS_TRANSFORMATION_PATH_HPP__
