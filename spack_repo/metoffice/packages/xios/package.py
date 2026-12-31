@@ -4,16 +4,14 @@
 #  under which the code may be used.
 # -----------------------------------------------------------------------------
 
+
 import os
-import re
 import textwrap
 
-import spack.util.web
 from spack.package import (
     Executable,
     InstallError,
     Package,
-    Version,
     depends_on,
     env,
     filter_file,
@@ -22,9 +20,9 @@ from spack.package import (
     mkdirp,
     run_after,
     touch,
-    tty,
     variant,
     version,
+    patch,
 )
 from spack_repo.builtin.packages.boost.package import Boost
 
@@ -32,28 +30,41 @@ from spack_repo.builtin.packages.boost.package import Boost
 class Xios(Package):
     """XIOS package. XML-IO-SERVER library for IO management of climate models."""
 
-    url = "https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios/-/archive/xios-3.0.1.0/xios-xios-3.0.1.0.tar.gz"
+    url = "https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios/-/archive/xios-3.0.7.2/xios-xios-3.0.7.2.tar.gz"
     git = "https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios.git"
 
-    # GitLab REST API endpoint for the repository tags.  The tags page in
-    # the GitLab web UI is rendered client-side, so spack's default HTML
-    # scraping cannot find any versions; query the API instead.
-    tags_api_url = (
-        "https://gitlab.in2p3.fr/api/v4/projects/"
-        "ipsl%2Fprojets%2Fxios-projects%2Fxios/repository/tags"
-    )
-    tag_regex = re.compile(r"^xios-(\d+(?:\.\d+)+)$")
-
     # XIOS 3
-    version("3.0.7.2", sha256="26ec3f54587ef2f9536b46650624a7e764d6af13cebe7a06b98b0537ef287e35")
-    version("3.0.4.1", sha256="9ccbad3823951ee149ac7ecb4f50dbcf24b1786946ed6b1bc21f43b49cffa2aa")
-    version("3.0.4.0", sha256="f109c811d4dda7cb54dc110920787e7ce7b143b8101ce27d0777ef1d373c73b3")
-    version("3.0.1.0", sha256="d357e81d9139eb0e7cc15664297851042340ca57a8e84a92b0d0847b8a7c8bfb")
+
+    version(
+        "3.0.7.2",
+        sha256="26ec3f54587ef2f9536b46650624a7e764d6af13cebe7a06b98b0537ef287e35",
+    )
+    version("3.0.4.0", tag="xios-3.0.4.0")
+    version(
+        "3.0.4.1",
+        sha256="9ccbad3823951ee149ac7ecb4f50dbcf24b1786946ed6b1bc21f43b49cffa2aa",
+    )
+    version(
+        "3.0.1.0",
+        sha256="d357e81d9139eb0e7cc15664297851042340ca57a8e84a92b0d0847b8a7c8bfb",
+    )
 
     # XIOS 2
     version(
         "2.2701", commit="2eb572f0986eca19031eb6c294d116646010687c"
     )  # equivalent sha to legacy svn revision 2701
+
+    patch("lfric_xios2.2629.patch", when="@2.2701")
+    patch("lfric_xios3.0.1_no_trans_path.patch", when="@3.0.1.0")
+    patch("lfric_xios3.0.1_trans_path.patch", when="@3.0.1.0")
+    patch("lfric_xios3.0.1.0_onetcdf4_cpp.patch", when="@3.0.1.0")
+    patch("lfric_xios3.0.1.0_mesh_cpp.patch", when="@3.0.1.0")
+    patch("lfric_xios3.0.1_no_trans_path.patch", when="@3.0.4.1")
+    patch("lfric_xios3.0.1_trans_path.patch", when="@3.0.4.1")
+    patch("lfric_xios3.0.4.1_onetcdf4_cpp.patch", when="@3.0.4.1")
+    patch("lfric_xios3.0.4.1_mesh_cpp.patch", when="@3.0.4.1") # disables optimisation for entire class
+    patch("lfric_xios3.0.1_trans_path.patch", when="@3.0.7.2")
+    patch("xios-v3.0.7.2.patch", when="@3.0.7.2")
 
     variant("oasis", default=False, description="enable OASIS support")
     variant(
@@ -95,7 +106,7 @@ class Xios(Package):
 
         file = join_path("arch", "arch-SPACK.fcm")
         spec = self.spec
-        param = {}
+        param = dict()
         param["MPICXX"] = spec["mpi"].mpicxx
         param["MPIFC"] = spec["mpi"].mpifc
         param["CC"] = self.compiler.cc
@@ -119,8 +130,9 @@ class Xios(Package):
         # the list on the assumption that the flags will need changing
         # to work with these compilers
         if any(
-                map(spec.satisfies, ("%gcc", "%cce", "%intel", "%oneapi"))
-        ) and self.spec.satisfies("@=2.2701"):
+            map(spec.satisfies, ("%gcc", "%cce", "%intel", "%oneapi"))
+        ):
+        #) and self.spec.satisfies("@=2.2701"):
             text = textwrap.dedent(
                 """
             %CCOMPILER      {MPICXX}
@@ -214,13 +226,13 @@ class Xios(Package):
 
         options = [
             "--full",
-            "--{}".format(spec.variants["mode"].value),
+            "--%s" % spec.variants["mode"].value,
             "--arch",
             "SPACK",
             "--netcdf_lib",
             "netcdf4_par",
             "--job",
-            str(make_jobs),  # noqa: F821
+            "4",
         ]
 
         if "+oasis" in self.spec:
@@ -352,41 +364,3 @@ class Xios(Package):
             " ",
         )
         env.set("XIOS_VERSION", str(self.spec.version))
-
-    def url_for_version(self, version):
-        """Return the GitLab archive URL for a tagged release."""
-        base = "https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios"
-        return f"{base}/-/archive/xios-{version}/xios-xios-{version}.tar.gz"
-
-    def fetch_remote_versions(self, concurrency=None):
-        """Find remote versions by querying the GitLab tags API.
-
-        Overrides the default implementation, which scrapes HTML pages
-        for links and cannot see tags on GitLab's JavaScript-rendered
-        tags page.
-        """
-        versions = {}
-        per_page = 100
-        page = 1
-        while True:
-            url = f"{self.tags_api_url}?per_page={per_page}&page={page}"
-            try:
-                tags = spack.util.web.read_json(url)
-            except Exception as e:
-                tty.warn(f"Unable to fetch XIOS tags from {url}: {e}")
-                break
-
-            if not isinstance(tags, list) or not tags:
-                break
-
-            for tag in tags:
-                match = self.tag_regex.match(tag.get("name", ""))
-                if match:
-                    ver = Version(match.group(1))
-                    versions[ver] = self.url_for_version(ver)
-
-            if len(tags) < per_page:
-                break
-            page += 1
-
-        return versions

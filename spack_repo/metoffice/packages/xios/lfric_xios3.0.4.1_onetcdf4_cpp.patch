@@ -1,0 +1,27 @@
+diff --git a/src/io/onetcdf4.cpp b/src/io/onetcdf4.cpp
+index d48930e6..adceb9f0 100644
+--- a/src/io/onetcdf4.cpp
++++ b/src/io/onetcdf4.cpp
+@@ -336,11 +336,11 @@ namespace xios
+             dimsizes.push_back(size);
+          }
+ 
+-         CNetCdfInterface::defVar(grpid, name, type, dimids.size(), &dimids[0], varid);
++         CNetCdfInterface::defVar(grpid, name, type, dimids.size(), dimids.data(), varid);
+ 
+          if ( (!useClassicFormat) && (defineChunking) ) {
+            int storageType = (0 == dimSize) ? NC_CONTIGUOUS : NC_CHUNKED;
+-           CNetCdfInterface::defVarChunking(grpid, varid, storageType, &dimsizes[0]);
++           CNetCdfInterface::defVarChunking(grpid, varid, storageType, dimsizes.data());
+            CNetCdfInterface::defVarFill(grpid, varid, true, NULL);
+          }
+ 
+@@ -535,7 +535,7 @@ namespace xios
+ 	      }
+             }
+             int storageType = (0 == dimSize) ? NC_CONTIGUOUS : NC_CHUNKED;
+-            CNetCdfInterface::defVarChunking(grpid, varid, storageType, &dimsizes[0]);
++            CNetCdfInterface::defVarChunking(grpid, varid, storageType, dimsizes.data());
+             CNetCdfInterface::defVarFill(grpid, varid, true, NULL);
+          }
+          

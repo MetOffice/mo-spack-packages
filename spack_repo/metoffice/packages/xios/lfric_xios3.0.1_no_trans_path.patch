@@ -1,0 +1,120 @@
+diff --git a/src/node/grid.cpp b/src/node/grid.cpp
+index c6166fd6..7fa614c0 100755
+--- a/src/node/grid.cpp
++++ b/src/node/grid.cpp
+@@ -2165,9 +2165,12 @@ namespace xios
+             transformationPath.removeNextTransform() ;
+             dstElementId=transformationPath.getNextElementId() ;
+             srcElementId=transformationPath.getNextElementSrcId() ;
+-            transType = transformationPath.getNextTransformationType() ;
++            if (transformationPath.hasTransform())
++            {
++	    transType = transformationPath.getNextTransformationType() ;
+             transId = transformationPath.getNextTransformationId() ;
+-            lastDstDomain=dstDomain ;
++	    }
++	    lastDstDomain=dstDomain ;
+             dstDomain->setTransformationPaths(transformationPath) ;
+           } while(transformationPath.hasTransform() && isGenerate) ;
+ 
+@@ -2229,9 +2232,12 @@ namespace xios
+             transformationPath.removeNextTransform() ;
+             dstElementId=transformationPath.getNextElementId() ;
+             srcElementId=transformationPath.getNextElementSrcId() ;
+-            transType = transformationPath.getNextTransformationType() ;
++            if (transformationPath.hasTransform())
++	    {
++	    transType = transformationPath.getNextTransformationType() ;
+             transId = transformationPath.getNextTransformationId() ;
+-            lastDstAxis=dstAxis ;
++	    }
++	    lastDstAxis=dstAxis ;
+             dstAxis->setTransformationPaths(transformationPath) ;
+           } while(transformationPath.hasTransform() && isGenerate) ;
+            
+@@ -2292,9 +2298,12 @@ namespace xios
+             transformationPath.removeNextTransform() ;
+             dstElementId=transformationPath.getNextElementId() ;
+             srcElementId=transformationPath.getNextElementSrcId() ;
+-            transType = transformationPath.getNextTransformationType() ;
++            if (transformationPath.hasTransform())
++            {
++	    transType = transformationPath.getNextTransformationType() ;
+             transId = transformationPath.getNextTransformationId() ;
+-            lastDstScalar=dstScalar ;
++	    }
++	    lastDstScalar=dstScalar ;
+             dstScalar->setTransformationPaths(transformationPath) ;
+           } while(transformationPath.hasTransform() && isGenerate) ;
+ 
+diff --git a/src/transformation/transformation_path.cpp b/src/transformation/transformation_path.cpp
+index 2673cd10..360cca5a 100755
+--- a/src/transformation/transformation_path.cpp
++++ b/src/transformation/transformation_path.cpp
+@@ -94,7 +94,23 @@ namespace xios
+ 
+   string CTransformationPaths::getNextTransformationId(void)
+   {
+-    return get<2>(remainPath_).front().second ;
++    //return get<2>(remainPath_).front().second ;
++    const auto& paths = get<2>(remainPath_);
++
++    if (paths.begin() == paths.end())
++        throw std::runtime_error("remainPath_ is empty");
++
++    const auto& it = paths.begin();
++
++    if (it == paths.end())
++        throw std::runtime_error("invalid iterator state in remainPath_");
++
++    const auto& id = it->second;
++
++    if (id.empty())
++        throw std::runtime_error("empty transformation id");
++
++    return id;
+   }
+ 
+   void CTransformationPaths::removeNextTransform(void)
+@@ -160,4 +176,4 @@ namespace xios
+     }
+     return id ;
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/xios_test_suite/TEST_SUITE/test_grid_algo/context_atm.xml b/xios_test_suite/TEST_SUITE/test_grid_algo/context_atm.xml
+index 4d6660fb..d62522d6 100644
+--- a/xios_test_suite/TEST_SUITE/test_grid_algo/context_atm.xml
++++ b/xios_test_suite/TEST_SUITE/test_grid_algo/context_atm.xml
+@@ -23,13 +23,13 @@
+ 
+   <axis_definition>
+     <axis id="axis_zoom" axis_ref="axis">
+-        <zoom_axis begin="0" n="5"/>
++        <extract_axis begin="0" n="5"/>
+     </axis>
+     <axis id="domain_X_zoom" axis_ref="domain_X">
+-        <zoom_axis begin="0" n="1"/>
++        <extract_axis begin="0" n="1"/>
+     </axis>
+     <axis id="domain_Y_zoom" axis_ref="domain_Y">
+-        <zoom_axis begin="3" n="1"/>
++        <extract_axis begin="3" n="1"/>
+     </axis>
+   </axis_definition>
+ 
+diff --git a/xios_test_suite/pyTestingFramework.py b/xios_test_suite/pyTestingFramework.py
+index 413133d0..d495cabd 100644
+--- a/xios_test_suite/pyTestingFramework.py
++++ b/xios_test_suite/pyTestingFramework.py
+@@ -139,7 +139,7 @@ for atest_dir in test_dirs:
+             os.symlink(os.path.join(test_root, 'TEST_SUITE', 'context_grid_dynamico.xml'),
+                        os.path.join(run_test_dir, 'context_grid_dynamico.xml'))
+         if not os.path.exists(os.path.join(run_test_dir, 'dynamico_grid.nc')):
+-            os.symlink(os.path.join(test_root, 'TEST_SUITE', 'dynamico_grid.nc'),
++            os.link(os.path.join(test_root, 'TEST_SUITE', 'dynamico_grid.nc'),
+                        os.path.join(run_test_dir, 'dynamico_grid.nc'))
+         if not os.path.exists(os.path.join(run_test_dir, 'generic_testcase.exe')):
+             os.symlink(os.path.join(os.path.dirname(test_root), 'bin', 'generic_testcase.exe'),
+

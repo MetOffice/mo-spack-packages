@@ -1,0 +1,43 @@
+diff --git a/src/node/mesh.cpp b/src/node/mesh.cpp
+index e1f0e51e..f20436f3 100755
+--- a/src/node/mesh.cpp
++++ b/src/node/mesh.cpp
+@@ -147,11 +147,12 @@ namespace xios {
+  * \param [in] longitude Node longitude in degrees.
+  * \param [in] latitude Node latitude in degrees ranged from 0 to 360.
+  */
+-
++  // This function is sensitive to floating-point optimisations
++  [[clang::optnone]]
+   vector<size_t> CMesh::createHashes (const double longitude, const double latitude)
+   {
+-    double minBoundLon = 0. ;
+-    double maxBoundLon = 360. ;
++    double minBoundLon = -180.;
++    double maxBoundLon = 180. ;
+     double minBoundLat = -90. ;
+     double maxBoundLat = 90. ;
+     double prec=1e-11 ;
+@@ -160,8 +161,6 @@ namespace xios {
+     double lon = longitude;
+     double lat = latitude;
+ 
+-    if (lon > (360.- prec)) lon = 0.;
+-
+     size_t maxsize_t=numeric_limits<size_t>::max() ;
+     if ( (maxBoundLon-minBoundLon)/maxsize_t > precLon) precLon=(maxBoundLon-minBoundLon)/maxsize_t ;
+     if ( (maxBoundLat-minBoundLat)/maxsize_t > precLat) precLat=(maxBoundLat-minBoundLat)/maxsize_t ;
+@@ -845,10 +844,11 @@ namespace xios {
+         }
+         else
+         {
+-          if (mpiRank == (mpiSize - 1) )
++	  int tmprem = nbEdgesGlo%mpiSize;
++	  if (mpiRank >= tmprem)
+           {
+             edge_count = nbEdgesGlo/mpiSize;
+-            edge_start = mpiRank*(nbEdgesGlo/mpiSize + 1);
++	    edge_start = (mpiRank - tmprem)*edge_count + tmprem*(nbEdgesGlo/mpiSize + 1);
+           }
+           else
+           {

@@ -1,0 +1,121 @@
+diff --git a/src/manager/daemons_manager.cpp b/src/manager/daemons_manager.cpp
+index e69e1030..e85b4fb6 100755
+--- a/src/manager/daemons_manager.cpp
++++ b/src/manager/daemons_manager.cpp
+@@ -45,7 +45,7 @@ namespace xios
+     CXios::launchServicesManager(isXiosServer) ;
+     CXios::launchContextsManager(isXiosServer) ;
+     CXios::launchCouplerManager(isXiosServer) ;
+-    CXios::launchThreadManager(isXiosServer) ;
++    CXios::launchThreadManager(false) ;
+  
+     if (isXiosServer) CServer::launchServersRessource(splitComm) ;
+     MPI_Barrier(xiosComm) ;
+diff --git a/src/node/grid.cpp b/src/node/grid.cpp
+index ba24c136..717b9dae 100755
+--- a/src/node/grid.cpp
++++ b/src/node/grid.cpp
+@@ -2069,8 +2069,11 @@ namespace xios
+             transformationPath.removeNextTransform() ;
+             dstElementId=transformationPath.getNextElementId() ;
+             srcElementId=transformationPath.getNextElementSrcId() ;
+-            transType = transformationPath.getNextTransformationType() ;
+-            transId = transformationPath.getNextTransformationId() ;
++            if (transformationPath.hasTransform())
++            {
++              transType = transformationPath.getNextTransformationType() ;
++              transId = transformationPath.getNextTransformationId() ;
++            }
+             lastDstDomain=dstDomain ;
+             dstDomain->setTransformationPaths(transformationPath) ;
+           } while(transformationPath.hasTransform() && isGenerate) ;
+@@ -2133,8 +2136,11 @@ namespace xios
+             transformationPath.removeNextTransform() ;
+             dstElementId=transformationPath.getNextElementId() ;
+             srcElementId=transformationPath.getNextElementSrcId() ;
+-            transType = transformationPath.getNextTransformationType() ;
+-            transId = transformationPath.getNextTransformationId() ;
++            if (transformationPath.hasTransform())
++            {
++              transType = transformationPath.getNextTransformationType() ;
++              transId = transformationPath.getNextTransformationId() ;
++            }
+             lastDstAxis=dstAxis ;
+             dstAxis->setTransformationPaths(transformationPath) ;
+           } while(transformationPath.hasTransform() && isGenerate) ;
+@@ -2196,8 +2202,11 @@ namespace xios
+             transformationPath.removeNextTransform() ;
+             dstElementId=transformationPath.getNextElementId() ;
+             srcElementId=transformationPath.getNextElementSrcId() ;
+-            transType = transformationPath.getNextTransformationType() ;
+-            transId = transformationPath.getNextTransformationId() ;
++            if (transformationPath.hasTransform())
++            {
++              transType = transformationPath.getNextTransformationType() ;
++              transId = transformationPath.getNextTransformationId() ;
++            }
+             lastDstScalar=dstScalar ;
+             dstScalar->setTransformationPaths(transformationPath) ;
+           } while(transformationPath.hasTransform() && isGenerate) ;
+diff --git a/src/node/mesh.cpp b/src/node/mesh.cpp
+index 6e56eec7..f0180a84 100755
+--- a/src/node/mesh.cpp
++++ b/src/node/mesh.cpp
+@@ -822,7 +822,7 @@ namespace xios {
+         CClientClientDHTSizet::Index2VectorInfoTypeMap& edgeHash2Info = dhtEdgeHash.getInfoIndexMap();
+ 
+         // edgeHash2Info = <edgeHash, < rank1, idxGlo, rank2, idxGlo>>
+-        int edgeCount = 0;
++        unsigned long edgeCount = 0;
+         for (CClientClientDHTSizet::Index2VectorInfoTypeMap::iterator it = edgeHash2Info.begin(); it != edgeHash2Info.end(); ++it)
+         {
+           vector <size_t> edgeInfo = it->second;
+@@ -846,10 +846,11 @@ namespace xios {
+         }
+         else
+         {
+-          if (mpiRank == (mpiSize - 1) )
++          int tmprem = nbEdgesGlo%mpiSize;
++          if (mpiRank >= tmprem)
+           {
+             edge_count = nbEdgesGlo/mpiSize;
+-            edge_start = mpiRank*(nbEdgesGlo/mpiSize + 1);
++            edge_start = (mpiRank - tmprem)*edge_count + tmprem*(nbEdgesGlo/mpiSize + 1);
+           }
+           else
+           {
+diff --git a/src/transformation/transformation_path.cpp b/src/transformation/transformation_path.cpp
+index 2673cd10..73bc7cf8 100755
+--- a/src/transformation/transformation_path.cpp
++++ b/src/transformation/transformation_path.cpp
+@@ -94,7 +94,22 @@ namespace xios
+ 
+   string CTransformationPaths::getNextTransformationId(void)
+   {
+-    return get<2>(remainPath_).front().second ;
++    const auto& paths = get<2>(remainPath_);
++
++    if (paths.begin() == paths.end())
++        throw std::runtime_error("remainPath_ is empty");
++
++    const auto& it = paths.begin();
++
++    if (it == paths.end())
++        throw std::runtime_error("invalid iterator state in remainPath_");
++
++    const auto& id = it->second;
++
++    if (id.empty())
++        throw std::runtime_error("empty transformation id");
++
++    return id;
+   }
+ 
+   void CTransformationPaths::removeNextTransform(void)
+@@ -160,4 +175,4 @@ namespace xios
+     }
+     return id ;
+   }
+-}
+\ No newline at end of file
++}
